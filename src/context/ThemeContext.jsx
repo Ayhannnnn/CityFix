@@ -4,11 +4,11 @@ export const ThemeContext = createContext(null);
 
 // UI preference only, so localStorage is fine here.
 const STORAGE_KEY = 'cityfix-theme';
+const DEFAULT_THEME = 'dark';
 
 function getInitialTheme() {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return saved === 'light' || saved === 'dark' ? saved : DEFAULT_THEME;
 }
 
 export function ThemeProvider({ children }) {
@@ -16,17 +16,8 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#080D19' : '#F5F7FB');
   }, [theme]);
-
-  // Follow the operating system setting until the user picks a theme.
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e) => {
-      if (!localStorage.getItem(STORAGE_KEY)) setTheme(e.matches ? 'dark' : 'light');
-    };
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {

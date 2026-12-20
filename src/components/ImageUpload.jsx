@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { IMAGE_TYPES } from '../utils/constants';
 import { validateImageFile } from '../utils/validation';
+import { useI18n } from '../hooks/useI18n';
 
 // Lets the user pick one image, validates it, and shows a preview.
 export default function ImageUpload({ file, existingUrl, onFileChange, onRemoveExisting, error }) {
+  const { t } = useI18n();
   const inputRef = useRef(null);
   const [preview, setPreview] = useState(null);
   const [localError, setLocalError] = useState(null);
@@ -30,11 +32,12 @@ export default function ImageUpload({ file, existingUrl, onFileChange, onRemoveE
   if (shownUrl) {
     return (
       <div className="image-preview">
-        <img src={shownUrl} alt="Selected issue" />
+        <img src={shownUrl} alt="" />
         <button
           type="button"
           className="image-remove"
-          aria-label="Remove image"
+          aria-label={t('form.removeImage')}
+          title={t('form.removeImage')}
           onClick={() => (file ? onFileChange(null) : onRemoveExisting?.())}
         >
           <X size={16} />
@@ -57,8 +60,8 @@ export default function ImageUpload({ file, existingUrl, onFileChange, onRemoveE
         tabIndex={0}
       >
         <ImagePlus size={28} />
-        <strong>Click to upload or drag a photo here</strong>
-        <span className="muted small">JPG, PNG or WEBP · max 5 MB</span>
+        <strong>{t('form.dropTitle')}</strong>
+        <span className="muted small">{t('form.dropHint')}</span>
       </div>
       <input
         ref={inputRef}
@@ -67,7 +70,7 @@ export default function ImageUpload({ file, existingUrl, onFileChange, onRemoveE
         hidden
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
-      {(localError || error) && <p className="field-error">{localError || error}</p>}
+      {(localError || error) && <p className="field-error">{t(localError || error)}</p>}
     </div>
   );
 }

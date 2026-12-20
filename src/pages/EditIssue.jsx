@@ -9,11 +9,13 @@ import { useToast } from '../hooks/useToast';
 import { getIssueById, updateIssue } from '../services/issueService';
 import { uploadIssueImage, deleteIssueImage } from '../services/storageService';
 import { getErrorMessage } from '../utils/errors';
+import { useI18n } from '../hooks/useI18n';
 
 export default function EditIssue() {
   const { id } = useParams();
   const { user } = useAuth();
   const toast = useToast();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [issue, setIssue] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -43,11 +45,11 @@ export default function EditIssue() {
       await updateIssue(id, { ...values, imageUrl: finalImage });
       // Clean up the old photo if it was replaced or removed.
       if (issue.image_url && issue.image_url !== finalImage) await deleteIssueImage(issue.image_url);
-      toast.success('Report updated.');
+      toast.success('edit.updated');
       navigate(`/issues/${id}`);
     } catch (err) {
       if (newImageUrl) await deleteIssueImage(newImageUrl);
-      toast.error(getErrorMessage(err, 'Could not update the report.'));
+      toast.error(getErrorMessage(err, 'errors.updateFailed'));
       setSubmitting(false);
     }
   }
@@ -55,14 +57,14 @@ export default function EditIssue() {
   if (loading) return <PageLoader />;
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!issue) {
-    return <EmptyState title="Report not found" message="It may have been deleted."
-      action={<Link to="/my-reports" className="btn btn-primary">My reports</Link>} />;
+    return <EmptyState title={t('edit.notFound')} message={t('edit.notFoundText')}
+      action={<Link to="/my-reports" className="btn btn-primary">{t('nav.myReports')}</Link>} />;
   }
   if (issue.user_id !== user.id || issue.status !== 'pending') {
     return (
-      <EmptyState icon={Lock} title="This report cannot be edited"
-        message="Only the author can edit a report, and only while it is still pending review."
-        action={<Link to={`/issues/${id}`} className="btn btn-primary">View report</Link>} />
+      <EmptyState icon={Lock} title={t('edit.locked')}
+        message={t('edit.lockedText')}
+        action={<Link to={`/issues/${id}`} className="btn btn-primary">{t('edit.viewReport')}</Link>} />
     );
   }
 
@@ -70,9 +72,9 @@ export default function EditIssue() {
     <div className="page">
       <div className="page-header">
         <div>
-          <Link to={`/issues/${id}`} className="back-link"><ArrowLeft size={16} /> Back to report</Link>
-          <h1>Edit report <span className="issue-code">{issue.report_code}</span></h1>
-          <p className="muted">You can edit this report while it is pending.</p>
+          <Link to={`/issues/${id}`} className="back-link"><ArrowLeft size={16} /> {t('edit.back')}</Link>
+          <h1>{t('edit.title')} <span className="issue-code">{issue.report_code}</span></h1>
+          <p className="muted">{t('edit.subtitle')}</p>
         </div>
       </div>
       <IssueForm
@@ -90,7 +92,7 @@ export default function EditIssue() {
         voteCount={issue.vote_count}
         onSubmit={handleSubmit}
         submitting={submitting}
-        submitLabel="Save changes"
+        submitLabel={t('common.save')}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { LocateFixed } from 'lucide-react';
 import { BAKU_CENTER } from '../utils/constants';
 import { pickerIcon } from '../lib/mapIcons';
 import { useToast } from '../hooks/useToast';
+import { useI18n } from '../hooks/useI18n';
 
 function ClickHandler({ onChange }) {
   useMapEvents({
@@ -22,17 +23,18 @@ function Recenter({ position }) {
 
 export default function LocationPicker({ latitude, longitude, onChange }) {
   const toast = useToast();
+  const { t } = useI18n();
   const hasPosition = latitude !== '' && longitude !== '' && latitude != null && longitude != null;
   const position = hasPosition ? [Number(latitude), Number(longitude)] : null;
 
   function useMyLocation() {
     if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser.');
+      toast.error('errors.geoUnsupported');
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => onChange(pos.coords.latitude, pos.coords.longitude),
-      () => toast.error('Could not get your location. Please click on the map instead.'),
+      () => toast.error('errors.geoFailed'),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
@@ -61,7 +63,7 @@ export default function LocationPicker({ latitude, longitude, onChange }) {
         )}
       </MapContainer>
       <button type="button" className="btn btn-secondary btn-sm locate-btn" onClick={useMyLocation}>
-        <LocateFixed size={16} /> Use my location
+        <LocateFixed size={16} /> {t('form.useLocation')}
       </button>
     </div>
   );

@@ -7,6 +7,8 @@ import { SkeletonCards, Spinner } from '../components/Loader';
 import { EmptyState, ErrorState } from '../components/EmptyState';
 import { getIssues } from '../services/issueService';
 import { useDebounce } from '../hooks/useDebounce';
+import { useLiveIssues, mergeLiveFields } from '../hooks/useLiveIssues';
+import { useI18n } from '../hooks/useI18n';
 import { getErrorMessage } from '../utils/errors';
 import { PAGE_SIZE } from '../utils/constants';
 
@@ -14,6 +16,7 @@ const KEYS = ['search', 'category', 'status', 'priority', 'sort'];
 
 export default function BrowseIssues() {
   const [params, setParams] = useSearchParams();
+  const { t } = useI18n();
   const [filters, setFilters] = useState(() =>
     Object.fromEntries(KEYS.map((k) => [k, params.get(k) || (k === 'sort' ? 'newest' : '')])));
   const debouncedSearch = useDebounce(filters.search, 400);
@@ -54,31 +57,36 @@ export default function BrowseIssues() {
 
   useEffect(() => { load(0); }, [load]);
 
+  // Keep vote counts and statuses on screen up to date in real time.
+  useLiveIssues((row) => {
+    setIssues((list) => list.map((issue) => (issue.id === row.id ? mergeLiveFields(issue, row) : issue)));
+  });
+
   const hasMore = issues.length < count;
 
   return (
     <div className="page">
       <div className="page-header">
         <div>
-          <h1>Browse issues</h1>
-          <p className="muted">All public reports submitted by citizens.</p>
+          <h1>{t('browse.title')}</h1>
+          <p className="muted">{t('browse.subtitle')}</p>
         </div>
-        <Link to="/report" className="btn btn-primary"><PlusCircle size={18} /> Report an issue</Link>
+        <Link to="/report" className="btn btn-primary"><PlusCircle size={18} /> {t('nav.report')}</Link>
       </div>
 
       <IssueFilters filters={filters} onChange={setFilters} />
 
       {!loading && !error && (
         <p className="results-count muted small">
-          Showing {issues.length} of {count} report{count === 1 ? '' : 's'}
+          {t('common.showingOf', { shown: issues.length, total: count })}
         </p>
       )}
 
       {loading ? <SkeletonCards count={6} />
         : error ? <ErrorState message={error} onRetry={() => load(0)} />
           : issues.length === 0 ? (
-            <EmptyState icon={SearchX} title="No reports match your search"
-              message="Try a different keyword or clear some filters." />
+            <EmptyState icon={SearchX} title={t('browse.noMatch')}
+              message={t('browse.noMatchText')} />
           ) : (
             <>
               <div className="issue-grid">
@@ -87,7 +95,7 @@ export default function BrowseIssues() {
               {hasMore && (
                 <div className="center load-more">
                   <button className="btn btn-secondary" onClick={() => load(page + 1)} disabled={loadingMore}>
-                    {loadingMore && <Spinner size={16} />} Load {Math.min(PAGE_SIZE, count - issues.length)} more
+                    {loadingMore && <Spinner size={16} />} {t('common.loadMoreCount', { count: Math.min(PAGE_SIZE, count - issues.length) })}
                   </button>
                 </div>
               )}

@@ -7,9 +7,11 @@ import { sendPasswordReset } from '../services/authService';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../utils/errors';
 import { EMAIL_REGEX } from '../utils/validation';
+import { useI18n } from '../hooks/useI18n';
 
 export default function ForgotPassword() {
   const toast = useToast();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -17,7 +19,7 @@ export default function ForgotPassword() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!EMAIL_REGEX.test(email.trim())) { setError('Enter a valid email address.'); return; }
+    if (!EMAIL_REGEX.test(email.trim())) { setError('validation.email'); return; }
     setError('');
     setBusy(true);
     try {
@@ -31,26 +33,26 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthShell title="Reset your password" subtitle={sent ? null : 'We will email you a secure link to choose a new password.'}>
+    <AuthShell title={t('auth.resetTitle')} subtitle={sent ? null : t('auth.resetSubtitle')}>
       {sent ? (
         <div className="auth-success">
           <MailCheck size={40} />
-          <p>If an account exists for <strong>{email}</strong>, a password reset link is on its way.</p>
-          <Link to="/login" className="btn btn-secondary btn-block"><ArrowLeft size={16} /> Back to login</Link>
+          <p>{t('auth.resetSent', { email })}</p>
+          <Link to="/login" className="btn btn-secondary btn-block"><ArrowLeft size={16} /> {t('auth.backToLogin')}</Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="auth-form">
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('auth.email')}</label>
             <div className="input-icon"><Mail size={16} />
               <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={error ? 'invalid' : ''} />
             </div>
-            {error && <p className="field-error">{error}</p>}
+            {error && <p className="field-error">{t(error)}</p>}
           </div>
           <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
-            {busy ? <Spinner size={18} /> : <Send size={18} />} Send reset link
+            {busy ? <Spinner size={18} /> : <Send size={18} />} {t('auth.sendLink')}
           </button>
-          <p className="auth-switch"><Link to="/login">Back to login</Link></p>
+          <p className="auth-switch"><Link to="/login">{t('auth.backToLogin')}</Link></p>
         </form>
       )}
     </AuthShell>

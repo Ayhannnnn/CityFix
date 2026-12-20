@@ -13,6 +13,7 @@ import { getDuplicateCandidates } from '../services/issueService';
 import { reverseGeocode } from '../services/geocodeService';
 import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
+import { useI18n } from '../hooks/useI18n';
 import { getErrorMessage } from '../utils/errors';
 
 const EMPTY = {
@@ -22,9 +23,10 @@ const EMPTY = {
 
 export default function IssueForm({
   initialValues, initialImageUrl = null, excludeId, voteCount = 0,
-  submitting, submitLabel = 'Submit report', onSubmit,
+  submitting, submitLabel, onSubmit,
 }) {
   const toast = useToast();
+  const { t } = useI18n();
   const [values, setValues] = useState({ ...EMPTY, ...initialValues });
   const [imageFile, setImageFile] = useState(null);
   const [existingImage, setExistingImage] = useState(initialImageUrl);
@@ -89,7 +91,7 @@ export default function IssueForm({
     const validation = validateIssueForm(values, imageFile);
     setErrors(validation);
     if (Object.keys(validation).length) {
-      toast.error('Please fix the highlighted fields.');
+      toast.error('validation.fixFields');
       document.querySelector('.field-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -100,21 +102,21 @@ export default function IssueForm({
     <form className="issue-form" onSubmit={handleSubmit} noValidate>
       <div className="form-main">
         <section className="card form-section">
-          <h2 className="section-title">1. What is the problem?</h2>
+          <h2 className="section-title">{t('form.step1')}</h2>
           <div className="field">
-            <label htmlFor="title">Title *</label>
+            <label htmlFor="title">{t('form.title')} *</label>
             <input
               id="title" value={values.title} onChange={set('title')} maxLength={120}
-              placeholder="e.g. Deep pothole on Nizami Street" className={errors.title ? 'invalid' : ''}
+              placeholder={t('form.titlePh')} className={errors.title ? 'invalid' : ''}
             />
             <div className="field-foot">
-              {errors.title ? <p className="field-error">{errors.title}</p> : <span />}
+              {errors.title ? <p className="field-error">{t(errors.title)}</p> : <span />}
               <span className="muted small">{values.title.length}/120</span>
             </div>
           </div>
 
           <div className="field">
-            <label>Category *</label>
+            <label>{t('form.category')} *</label>
             <div className={`category-grid ${errors.category ? 'invalid' : ''}`}>
               {CATEGORIES.map((c) => {
                 const Icon = c.icon;
@@ -124,65 +126,65 @@ export default function IssueForm({
                     className={`category-option ${values.category === c.value ? 'selected' : ''}`}
                     onClick={() => { setValues((v) => ({ ...v, category: c.value })); setErrors((er) => ({ ...er, category: undefined })); }}
                   >
-                    <Icon size={20} /> <span>{c.label}</span>
+                    <Icon size={20} /> <span>{t(`category.${c.value}`)}</span>
                   </button>
                 );
               })}
             </div>
-            {errors.category && <p className="field-error">{errors.category}</p>}
+            {errors.category && <p className="field-error">{t(errors.category)}</p>}
           </div>
 
           <div className="field">
-            <label htmlFor="description">Description *</label>
+            <label htmlFor="description">{t('form.description')} *</label>
             <textarea
               id="description" rows={5} value={values.description} onChange={set('description')} maxLength={2000}
-              placeholder="Describe the problem, how long it has existed and why it matters..."
+              placeholder={t('form.descPh')}
               className={errors.description ? 'invalid' : ''}
             />
             <div className="field-foot">
-              {errors.description ? <p className="field-error">{errors.description}</p> : <span />}
+              {errors.description ? <p className="field-error">{t(errors.description)}</p> : <span />}
               <span className="muted small">{values.description.length}/2000</span>
             </div>
           </div>
         </section>
 
         <section className="card form-section">
-          <h2 className="section-title">2. Where is it?</h2>
-          <p className="muted small">Click on the map to drop a pin, or drag the pin to adjust it.</p>
+          <h2 className="section-title">{t('form.step2')}</h2>
+          <p className="muted small">{t('form.mapHint')}</p>
           <LocationPicker latitude={values.latitude} longitude={values.longitude} onChange={setLocation} />
-          {errors.location && <p className="field-error">{errors.location}</p>}
+          {errors.location && <p className="field-error">{t(errors.location)}</p>}
 
           <div className="form-row">
             <div className="field">
-              <label htmlFor="latitude">Latitude</label>
+              <label htmlFor="latitude">{t('form.latitude')}</label>
               <input id="latitude" value={values.latitude} onChange={set('latitude')} placeholder="40.4093" inputMode="decimal" />
             </div>
             <div className="field">
-              <label htmlFor="longitude">Longitude</label>
+              <label htmlFor="longitude">{t('form.longitude')}</label>
               <input id="longitude" value={values.longitude} onChange={set('longitude')} placeholder="49.8671" inputMode="decimal" />
             </div>
           </div>
 
           <div className="field">
-            <label htmlFor="address">Address or landmark *</label>
+            <label htmlFor="address">{t('form.address')} *</label>
             <div className="input-with-button">
               <input
                 id="address" value={values.address} onChange={set('address')} maxLength={255}
-                placeholder="e.g. Nizami Street 25, Sabail, Baku" className={errors.address ? 'invalid' : ''}
+                placeholder={t('form.addressPh')} className={errors.address ? 'invalid' : ''}
               />
               <button
                 type="button" className="btn btn-secondary btn-sm" onClick={fillAddressFromPin}
-                disabled={values.latitude === '' || geocoding} title="Fill the address from the map pin"
+                disabled={values.latitude === '' || geocoding} title={t('form.fromPinTitle')}
               >
-                {geocoding ? <Spinner size={14} /> : <MapPinned size={16} />} From pin
+                {geocoding ? <Spinner size={14} /> : <MapPinned size={16} />} {t('form.fromPin')}
               </button>
             </div>
-            {errors.address && <p className="field-error">{errors.address}</p>}
+            {errors.address && <p className="field-error">{t(errors.address)}</p>}
           </div>
         </section>
 
         <section className="card form-section">
-          <h2 className="section-title">3. Add a photo <span className="muted small">(optional)</span></h2>
+          <h2 className="section-title">{t('form.step3')} <span className="muted small">{t('form.optional')}</span></h2>
           <ImageUpload
             file={imageFile}
             existingUrl={existingImage}
@@ -195,21 +197,21 @@ export default function IssueForm({
 
       <aside className="form-side">
         <section className="card form-section">
-          <h2 className="section-title">Priority *</h2>
+          <h2 className="section-title">{t('form.priority')} *</h2>
           <div className="priority-options">
             {PRIORITIES.map((p) => (
               <label key={p.value} className={`priority-option priority-${p.value} ${values.priority === p.value ? 'selected' : ''}`}>
                 <input type="radio" name="priority" value={p.value} checked={values.priority === p.value} onChange={set('priority')} />
-                {p.label}
+                {t(`priority.${p.value}`)}
               </label>
             ))}
           </div>
-          {errors.priority && <p className="field-error">{errors.priority}</p>}
+          {errors.priority && <p className="field-error">{t(errors.priority)}</p>}
           {values.category && (
             <PriorityScore priority={values.priority} category={values.category} voteCount={voteCount} />
           )}
           {values.latitude !== '' && (
-            <p className="muted small coords-line">Pin: {formatCoords(values.latitude, values.longitude)}</p>
+            <p className="muted small coords-line">{t('form.pin', { coords: formatCoords(values.latitude, values.longitude) })}</p>
           )}
         </section>
 
@@ -217,7 +219,7 @@ export default function IssueForm({
 
         <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={submitting}>
           {submitting ? <Spinner size={18} /> : <Send size={18} />}
-          {submitting ? 'Saving...' : submitLabel}
+          {submitting ? t('form.saving') : submitLabel}
         </button>
       </aside>
     </form>

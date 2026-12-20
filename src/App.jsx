@@ -4,6 +4,7 @@ import PublicLayout from './layouts/PublicLayout';
 import AppLayout from './layouts/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import OperatorRoute from './components/OperatorRoute';
 import ScrollToTop from './components/ScrollToTop';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -18,6 +19,9 @@ import IssueDetails from './pages/IssueDetails';
 import CityMap from './pages/CityMap';
 import MyReports from './pages/MyReports';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminDepartments from './pages/AdminDepartments';
+import DepartmentDashboard from './pages/DepartmentDashboard';
+import Leaderboard from './pages/Leaderboard';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
 import SetupRequired from './pages/SetupRequired';
@@ -53,6 +57,7 @@ export default function App() {
           <Route path="/issues" element={<BrowseIssues />} />
           <Route path="/issues/:id" element={<IssueDetails />} />
           <Route path="/map" element={<CityMap />} />
+          <Route path="/leaderboard" element={<Leaderboard />} />
 
           {/* Logged-in users */}
           <Route element={<ProtectedRoute />}>
@@ -63,9 +68,15 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
           </Route>
 
+          {/* Department operators and admins */}
+          <Route element={<OperatorRoute />}>
+            <Route path="/department" element={<DepartmentDashboard />} />
+          </Route>
+
           {/* Admins only */}
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/departments" element={<AdminDepartments />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

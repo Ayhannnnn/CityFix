@@ -1,15 +1,14 @@
 import { Settings } from 'lucide-react';
+import { useI18n } from '../hooks/useI18n';
 
 // Shown when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are missing.
 export default function SetupRequired() {
+  const { t } = useI18n();
   return (
     <div className="not-found">
       <Settings size={48} />
-      <h1>Supabase is not configured</h1>
-      <p className="muted">
-        Copy <code>.env.example</code> to <code>.env</code>, add your <code>VITE_SUPABASE_URL</code> and{' '}
-        <code>VITE_SUPABASE_ANON_KEY</code>, then restart <code>npm run dev</code>. See README.md for details.
-      </p>
+      <h1>{t('setup.title')}</h1>
+      <p className="muted">{t('setup.text')}</p>
     </div>
   );
 }

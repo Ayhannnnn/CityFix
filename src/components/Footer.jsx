@@ -1,30 +1,32 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
+import { useI18n } from '../hooks/useI18n';
 
 export default function Footer() {
+  const { t } = useI18n();
   return (
     <footer className="footer">
       <div className="container footer-inner">
         <div className="footer-brand">
           <Logo />
-          <p className="muted">Helping citizens and city services work together to keep our streets safe, clean and well-maintained.</p>
+          <p>{t('footer.tagline')}</p>
         </div>
         <div className="footer-links">
-          <h4>Platform</h4>
-          <Link to="/issues">Browse issues</Link>
-          <Link to="/map">City map</Link>
-          <Link to="/report">Report an issue</Link>
+          <h4>{t('footer.platform')}</h4>
+          <Link to="/issues">{t('nav.browse')}</Link>
+          <Link to="/map">{t('nav.map')}</Link>
+          <Link to="/report">{t('nav.report')}</Link>
         </div>
         <div className="footer-links">
-          <h4>Account</h4>
-          <Link to="/login">Log in</Link>
-          <Link to="/register">Create account</Link>
-          <Link to="/dashboard">Dashboard</Link>
+          <h4>{t('footer.account')}</h4>
+          <Link to="/login">{t('nav.login')}</Link>
+          <Link to="/register">{t('footer.createAccount')}</Link>
+          <Link to="/dashboard">{t('nav.dashboard')}</Link>
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} CityFix · A civic technology MVP</span>
-        <span>Map data © OpenStreetMap contributors</span>
+        <span>{t('footer.rights', { year: new Date().getFullYear() })}</span>
+        <span>{t('footer.osm')}</span>
       </div>
     </footer>
   );

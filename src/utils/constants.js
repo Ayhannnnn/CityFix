@@ -2,27 +2,28 @@ import {
   Construction, Lightbulb, Trash2, Footprints, Droplets, TrafficCone, HelpCircle,
 } from 'lucide-react';
 
+// Labels live in the translation files: t(`category.${value}`), t(`status.${value}`) ...
 export const CATEGORIES = [
-  { value: 'pothole', label: 'Pothole / Damaged road', icon: Construction, weight: 15 },
-  { value: 'streetlight', label: 'Broken streetlight', icon: Lightbulb, weight: 10 },
-  { value: 'garbage', label: 'Garbage / Illegal dumping', icon: Trash2, weight: 10 },
-  { value: 'sidewalk', label: 'Damaged sidewalk', icon: Footprints, weight: 8 },
-  { value: 'water_leak', label: 'Water leak', icon: Droplets, weight: 15 },
-  { value: 'traffic_signal', label: 'Traffic signal problem', icon: TrafficCone, weight: 20 },
-  { value: 'other', label: 'Other infrastructure issue', icon: HelpCircle, weight: 5 },
+  { value: 'pothole', icon: Construction, weight: 15 },
+  { value: 'streetlight', icon: Lightbulb, weight: 10 },
+  { value: 'garbage', icon: Trash2, weight: 10 },
+  { value: 'sidewalk', icon: Footprints, weight: 8 },
+  { value: 'water_leak', icon: Droplets, weight: 15 },
+  { value: 'traffic_signal', icon: TrafficCone, weight: 20 },
+  { value: 'other', icon: HelpCircle, weight: 5 },
 ];
 
 export const STATUSES = [
-  { value: 'pending', label: 'Pending', color: '#ea580c' },
-  { value: 'in_progress', label: 'In Progress', color: '#2563eb' },
-  { value: 'resolved', label: 'Resolved', color: '#16a34a' },
-  { value: 'rejected', label: 'Rejected', color: '#64748b' },
+  { value: 'pending', color: '#f59e0b' },
+  { value: 'in_progress', color: '#397bff' },
+  { value: 'resolved', color: '#22c55e' },
+  { value: 'rejected', color: '#64748b' },
 ];
 
 export const PRIORITIES = [
-  { value: 'low', label: 'Low', points: 15 },
-  { value: 'medium', label: 'Medium', points: 35 },
-  { value: 'high', label: 'High', points: 55 },
+  { value: 'low', points: 15 },
+  { value: 'medium', points: 35 },
+  { value: 'high', points: 55 },
 ];
 
 export const BAKU_CENTER = [40.4093, 49.8671];
