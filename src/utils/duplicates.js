@@ -50,10 +50,11 @@ export function findSimilarIssues(draft, candidates, excludeId) {
       const nearby = distance != null && distance <= 300;
 
       const score = titleScore * 0.5 + addressScore * 0.3 + (nearby ? 0.3 : 0);
-      const reasons = ['Same category'];
-      if (titleScore >= 0.25) reasons.push('Similar title');
-      if (addressScore >= 0.3) reasons.push('Similar address');
-      if (nearby) reasons.push(`${Math.round(distance)} m away`);
+      // Reasons are translation keys (+ values), rendered by <DuplicateWarning>.
+      const reasons = [{ key: 'form.reasonCategory' }];
+      if (titleScore >= 0.25) reasons.push({ key: 'form.reasonTitle' });
+      if (addressScore >= 0.3) reasons.push({ key: 'form.reasonAddress' });
+      if (nearby) reasons.push({ key: 'form.reasonDistance', vars: { meters: Math.round(distance) } });
 
       return { issue, score, reasons };
     })

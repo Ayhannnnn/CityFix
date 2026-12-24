@@ -1,180 +1,115 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ListChecks, Clock, Loader, CheckCircle2, XCircle, X, ExternalLink, Trash2, Save, SearchX, ThumbsUp,
+  ListChecks, Clock, Loader, CheckCircle2, XCircle, SearchX, Building2, AlarmClock, Flame, Activity, ArrowRight, Radio,
 } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import IssueFilters from '../components/IssueFilters';
-import StatusTimeline from '../components/StatusTimeline';
-import ConfirmDialog from '../components/ConfirmDialog';
 import CategoryChart from '../components/CategoryChart';
-import { StatusBadge, PriorityBadge, DemoBadge } from '../components/Badges';
-import IssueImage from '../components/IssueImage';
-import { PageLoader, Spinner } from '../components/Loader';
+import StatusBreakdown from '../components/StatusBreakdown';
+import IssuePanel from '../components/IssuePanel';
+import { StatusBadge, PriorityBadge, DeadlineBadge } from '../components/Badges';
+import { PageLoader, Spinner, SkeletonStats } from '../components/Loader';
 import { EmptyState, ErrorState } from '../components/EmptyState';
-import { useToast } from '../hooks/useToast';
+import { useI18n } from '../hooks/useI18n';
 import { useDebounce } from '../hooks/useDebounce';
 import { useIssueStats } from '../hooks/useIssueStats';
-import {
-  getIssues, getIssueById, getIssueUpdates, adminUpdateStatus, deleteIssue,
-} from '../services/issueService';
-import { deleteIssueImage } from '../services/storageService';
+import { useLiveIssues, mergeLiveFields } from '../hooks/useLiveIssues';
+import { getIssues, getRecentActivity } from '../services/issueService';
+import { getDepartments } from '../services/departmentService';
 import { getErrorMessage } from '../utils/errors';
-import { STATUSES, getCategory } from '../utils/constants';
-import { formatDate, reporterName } from '../utils/format';
+import { formatDate, timeAgo } from '../utils/format';
 import { calculatePriorityScore } from '../utils/priority';
 
 const ADMIN_PAGE_SIZE = 20;
 
-function IssuePanel({ issueId, onClose, onChanged, onDeleted }) {
-  const toast = useToast();
-  const [issue, setIssue] = useState(null);
-  const [updates, setUpdates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [status, setStatus] = useState('');
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [data, history] = await Promise.all([getIssueById(issueId), getIssueUpdates(issueId)]);
-      setIssue(data);
-      setUpdates(history);
-      setStatus(data?.status || '');
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [issueId]);
-
-  useEffect(() => { load(); }, [load]);
-
-  async function handleSave(e) {
-    e.preventDefault();
-    if (status === issue.status && !note.trim()) {
-      toast.error('Choose a different status or write a note.');
-      return;
-    }
-    if (note.length > 1000) {
-      toast.error('Note must be at most 1000 characters.');
-      return;
-    }
-    setSaving(true);
-    try {
-      await adminUpdateStatus(issue.id, status, note.trim());
-      toast.success(status === issue.status ? 'Note added.' : 'Status updated.');
-      setNote('');
-      await load();
-      onChanged();
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete() {
-    setDeleting(true);
-    try {
-      await deleteIssue(issue.id);
-      if (issue.image_url) await deleteIssueImage(issue.image_url);
-      toast.success(`Report ${issue.report_code} deleted.`);
-      onDeleted();
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-      setDeleting(false);
-      setConfirmDelete(false);
-    }
-  }
+// Open high-priority reports, highest priority score first.
+function PriorityMonitor({ reloadKey, onOpen }) {
+  const { t } = useI18n();
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    getIssues({ priority: 'high', openOnly: true, sort: 'most_voted', pageSize: 20 })
+      .then(({ data }) => setItems(data
+        .map((issue) => ({ issue, score: calculatePriorityScore(issue).total }))
+        .sort((a, b) => b.score - a.score).slice(0, 5)))
+      .catch(() => setItems([]));
+  }, [reloadKey]);
 
   return (
-    <>
-      <div className="drawer-backdrop" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label="Manage report">
-        <div className="drawer-head">
-          <h2>Manage report</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
-        </div>
-        {loading ? <PageLoader /> : error ? <ErrorState message={error} onRetry={load} />
-          : !issue ? <EmptyState title="Report not found" message="It may have been deleted." /> : (
-            <div className="drawer-body">
-              <div className="drawer-image"><IssueImage issue={issue} /></div>
-              <div className="details-badges">
+    <section className="card panel">
+      <div className="panel-head">
+        <h2 className="panel-title"><Flame size={17} className="text-danger" /> {t('admin.priorityMonitor')}</h2>
+      </div>
+      {items === null ? <div className="center"><Spinner /></div> : items.length === 0 ? (
+        <p className="muted small">{t('admin.noHighPriority')}</p>
+      ) : (
+        <ul className="monitor-list">
+          {items.map(({ issue, score }) => (
+            <li key={issue.id}>
+              <button type="button" onClick={() => onOpen(issue.id)}>
+                <span className="monitor-score" title={t('admin.colScore')}>{score}</span>
+                <span className="monitor-main">
+                  <strong>{issue.title}</strong>
+                  <span className="muted small">{issue.report_code} · {t(`category.${issue.category}`)} · {timeAgo(issue.created_at)}</span>
+                </span>
+                <DeadlineBadge issue={issue} compact />
                 <StatusBadge status={issue.status} />
-                <PriorityBadge priority={issue.priority} />
-                {issue.is_demo && <DemoBadge />}
-              </div>
-              <h3>{issue.title}</h3>
-              <p className="muted small">
-                <span className="issue-code">{issue.report_code}</span> · {getCategory(issue.category).label} · {issue.address}
-              </p>
-              <p className="description">{issue.description}</p>
-              <p className="muted small">
-                Reported by {reporterName(issue)} on {formatDate(issue.created_at)} · <ThumbsUp size={12} /> {issue.vote_count} votes
-              </p>
-              <Link to={`/issues/${issue.id}`} className="btn btn-ghost btn-sm"><ExternalLink size={14} /> Open public page</Link>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
-              <form className="admin-update card" onSubmit={handleSave}>
-                <h4>Update status</h4>
-                <div className="status-options">
-                  {STATUSES.map((s) => (
-                    <label key={s.value} className={`status-option ${status === s.value ? 'selected' : ''}`}>
-                      <input type="radio" name="status" value={s.value} checked={status === s.value}
-                        onChange={(e) => setStatus(e.target.value)} />
-                      <span className="legend-dot" style={{ background: s.color }} /> {s.label}
-                    </label>
-                  ))}
-                </div>
-                <label htmlFor="note" className="small">Administrative note (visible publicly)</label>
-                <textarea id="note" rows={3} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)}
-                  placeholder="e.g. Repair crew scheduled for Monday." />
-                <button className="btn btn-primary btn-block" disabled={saving}>
-                  {saving ? <Spinner size={16} /> : <Save size={16} />}
-                  {status === issue.status ? 'Add note' : 'Save status change'}
+function ActivityFeed({ reloadKey, onOpen }) {
+  const { t } = useI18n();
+  const [items, setItems] = useState(null);
+  useEffect(() => { getRecentActivity(6).then(setItems).catch(() => setItems([])); }, [reloadKey]);
+
+  return (
+    <section className="card panel">
+      <div className="panel-head">
+        <h2 className="panel-title"><Activity size={17} className="text-primary" /> {t('admin.recentActivity')}</h2>
+      </div>
+      {items === null ? <div className="center"><Spinner /></div> : items.length === 0 ? (
+        <p className="muted small">{t('admin.noActivity')}</p>
+      ) : (
+        <ul className="activity-list">
+          {items.map((u) => (
+            <li key={u.id}>
+              <span className={`activity-dot status-dot-${u.new_status}`} />
+              <div className="activity-body">
+                <button type="button" className="link-btn" onClick={() => u.issue && onOpen(u.issue.id)}>
+                  {u.issue?.report_code} · {u.issue?.title}
                 </button>
-              </form>
-
-              <h4>Status history</h4>
-              <StatusTimeline issue={issue} updates={updates} />
-
-              <div className="danger-zone">
-                <div>
-                  <strong>Delete report</strong>
-                  <p className="muted small">Remove inappropriate or spam reports permanently.</p>
+                <div className="activity-change">
+                  {u.old_status && u.old_status !== u.new_status ? (
+                    <><StatusBadge status={u.old_status} /> <ArrowRight size={12} /> <StatusBadge status={u.new_status} /></>
+                  ) : <span className="muted small">{t('admin.noteAddedEvent')}</span>}
                 </div>
-                <button className="btn btn-danger-outline btn-sm" onClick={() => setConfirmDelete(true)}>
-                  <Trash2 size={14} /> Delete
-                </button>
+                <span className="muted small">{u.admin?.full_name || t('reporter.anonymous')} · {timeAgo(u.created_at)}</span>
               </div>
-            </div>
-          )}
-      </aside>
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Delete this report?"
-        message={issue ? `Report ${issue.report_code} and its history will be permanently removed.` : ''}
-        confirmLabel="Delete report"
-        danger
-        busy={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setConfirmDelete(false)}
-      />
-    </>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
 export default function AdminDashboard() {
+  const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('issue');
   const { stats, loading: statsLoading, reload: reloadStats } = useIssueStats();
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const [filters, setFilters] = useState({ search: '', category: '', status: '', priority: '', sort: 'newest' });
+  const [filters, setFilters] = useState({ search: '', category: '', status: '', priority: '', sort: 'newest', departmentId: '' });
+  const [departments, setDepartments] = useState([]);
+
+  useEffect(() => { getDepartments().then(setDepartments).catch(() => {}); }, []);
   const debouncedSearch = useDebounce(filters.search, 400);
   const queryKey = JSON.stringify({ ...filters, search: debouncedSearch });
 
@@ -203,53 +138,101 @@ export default function AdminDashboard() {
 
   useEffect(() => { load(0); }, [load]);
 
+  useLiveIssues((row) => {
+    setIssues((list) => list.map((issue) => (issue.id === row.id ? mergeLiveFields(issue, row) : issue)));
+  });
+
   const openIssue = (id) => setParams({ issue: id });
   const closePanel = () => setParams({});
-  const refreshAll = () => { load(0); reloadStats(); };
+  const refreshAll = () => { load(0); reloadStats(); setReloadKey((k) => k + 1); };
+
+  // Stat cards double as quick filters for the table below.
+  const quickFilter = (patch) => {
+    const isActive = Object.entries(patch).every(([k, v]) => filters[k] === v);
+    setFilters((f) => ({ ...f, status: '', priority: '', ...(isActive ? {} : patch) }));
+    document.getElementById('admin-reports')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const isOn = (patch) => Object.entries(patch).every(([k, v]) => filters[k] === v);
+  const cards = [
+    { icon: ListChecks, label: t('landing.totalReports'), value: stats?.total, tone: 'blue', patch: { status: '', priority: '' } },
+    { icon: Clock, label: t('status.pending'), value: stats?.pending, tone: 'orange', patch: { status: 'pending' } },
+    { icon: Loader, label: t('status.in_progress'), value: stats?.in_progress, tone: 'indigo', patch: { status: 'in_progress' } },
+    { icon: CheckCircle2, label: t('status.resolved'), value: stats?.resolved, tone: 'green', patch: { status: 'resolved' } },
+    { icon: XCircle, label: t('status.rejected'), value: stats?.rejected, tone: 'gray', patch: { status: 'rejected' } },
+    { icon: Flame, label: t('admin.highOpen'), value: stats?.high_priority, tone: 'red', patch: { priority: 'high' } },
+  ];
 
   return (
-    <div className="page">
+    <div className="page page-wide">
       <div className="page-header">
         <div>
-          <h1>Admin dashboard</h1>
-          <p className="muted">Review reports, update their status and keep citizens informed.</p>
+          <span className="eyebrow live-eyebrow"><Radio size={14} /> {t('admin.live')}</span>
+          <h1>{t('admin.title')}</h1>
+          <p className="muted">{t('admin.subtitle')}</p>
+        </div>
+        <div className="page-header-actions">
+          <Link to="/department" className="btn btn-secondary"><AlarmClock size={16} /> {t('nav.departmentDashboard')}</Link>
+          <Link to="/admin/departments" className="btn btn-primary"><Building2 size={16} /> {t('nav.departments')}</Link>
         </div>
       </div>
 
-      {statsLoading && !stats ? <PageLoader label="Loading statistics..." /> : stats && (
+      {statsLoading && !stats ? <SkeletonStats count={6} /> : stats && (
         <>
-          <div className="stat-grid">
-            <StatCard icon={ListChecks} label="Total reports" value={stats.total} tone="blue" />
-            <StatCard icon={Clock} label="Pending" value={stats.pending} tone="orange" />
-            <StatCard icon={Loader} label="In progress" value={stats.in_progress} tone="indigo" />
-            <StatCard icon={CheckCircle2} label="Resolved" value={stats.resolved} tone="green" />
-            <StatCard icon={XCircle} label="Rejected" value={stats.rejected} tone="gray" />
+          <div className="stat-grid stat-grid-6">
+            {cards.map(({ patch, ...card }) => (
+              <StatCard key={card.label} {...card}
+                active={card.tone !== 'blue' && isOn(patch)} onClick={() => quickFilter(patch)} />
+            ))}
           </div>
-          <details className="card panel admin-chart">
-            <summary className="panel-title">Category distribution</summary>
-            <CategoryChart byCategory={stats.by_category} />
-          </details>
+          <div className="admin-grid">
+            <section className="card panel">
+              <h2 className="panel-title">{t('admin.categoryDist')}</h2>
+              <CategoryChart byCategory={stats.by_category} />
+            </section>
+            <section className="card panel">
+              <h2 className="panel-title">{t('dashboard.statusOverview')}</h2>
+              <StatusBreakdown stats={stats} />
+            </section>
+          </div>
         </>
       )}
 
-      <IssueFilters filters={filters} onChange={setFilters} />
+      <div className="admin-grid">
+        <PriorityMonitor reloadKey={reloadKey} onOpen={openIssue} />
+        <ActivityFeed reloadKey={reloadKey} onOpen={openIssue} />
+      </div>
 
-      {loading ? <PageLoader label="Loading reports..." />
+      <div className="table-heading" id="admin-reports">
+        <h2>{t('admin.reportsTable')}</h2>
+        <span className="muted small">{t('common.showingOf', { shown: issues.length, total: count })}</span>
+      </div>
+
+      <IssueFilters filters={filters} onChange={setFilters} showDeadlineSort>
+        <select value={filters.departmentId} onChange={(e) => setFilters({ ...filters, departmentId: e.target.value })}
+          aria-label={t('departments.allDepartments')}>
+          <option value="">{t('departments.allDepartments')}</option>
+          <option value="none">{t('departments.notAssigned')}</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+      </IssueFilters>
+
+      {loading ? <PageLoader label={t('admin.loadingReports')} />
         : error ? <ErrorState message={error} onRetry={() => load(0)} />
-          : issues.length === 0 ? <EmptyState icon={SearchX} title="No reports found" message="Try different filters." /> : (
+          : issues.length === 0 ? <EmptyState icon={SearchX} title={t('admin.noFound')} message={t('admin.tryFilters')} /> : (
             <div className="card table-card">
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Report</th>
-                      <th>Category</th>
-                      <th>Priority</th>
-                      <th>Score</th>
-                      <th>Status</th>
-                      <th>Votes</th>
-                      <th>Date</th>
-                      <th aria-label="Actions" />
+                      <th>{t('admin.colReport')}</th>
+                      <th>{t('admin.colCategory')}</th>
+                      <th>{t('admin.colPriority')}</th>
+                      <th>{t('admin.colScore')}</th>
+                      <th>{t('admin.colStatus')}</th>
+                      <th>{t('admin.colDepartment')}</th>
+                      <th>{t('admin.colVotes')}</th>
+                      <th>{t('admin.colDate')}</th>
+                      <th aria-label={t('admin.colActions')} />
                     </tr>
                   </thead>
                   <tbody>
@@ -262,23 +245,33 @@ export default function AdminDashboard() {
                             <span className="muted small">{issue.address}</span>
                           </div>
                         </td>
-                        <td className="nowrap">{getCategory(issue.category).label}</td>
+                        <td className="nowrap">{t(`category.${issue.category}`)}</td>
                         <td><PriorityBadge priority={issue.priority} /></td>
                         <td><strong>{calculatePriorityScore(issue).total}</strong></td>
                         <td><StatusBadge status={issue.status} /></td>
+                        <td>
+                          <div className="table-dept">
+                            <span className={issue.department ? '' : 'muted'}>{issue.department?.name || t('departments.notAssigned')}</span>
+                            <DeadlineBadge issue={issue} compact />
+                          </div>
+                        </td>
                         <td>{issue.vote_count}</td>
                         <td className="nowrap muted">{formatDate(issue.created_at)}</td>
-                        <td><button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); openIssue(issue.id); }}>Manage</button></td>
+                        <td>
+                          <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); openIssue(issue.id); }}>
+                            {t('common.manage')}
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <div className="table-foot">
-                <span className="muted small">Showing {issues.length} of {count}</span>
+                <span className="muted small">{t('common.showingOf', { shown: issues.length, total: count })}</span>
                 {issues.length < count && (
                   <button className="btn btn-secondary btn-sm" onClick={() => load(page + 1)} disabled={loadingMore}>
-                    {loadingMore && <Spinner size={14} />} Load more
+                    {loadingMore && <Spinner size={14} />} {t('common.loadMore')}
                   </button>
                 )}
               </div>

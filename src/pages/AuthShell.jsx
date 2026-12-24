@@ -1,21 +1,28 @@
-import { CheckCircle2 } from 'lucide-react';
+import AuthScene from '../components/AuthScene';
+import { CATEGORIES } from '../utils/constants';
 
-// Shared two-column layout for the auth pages.
+// Shared two-column layout for the auth pages: animated city scene on the
+// left, the form on the right over softly drifting category icons.
 export default function AuthShell({ title, subtitle, children }) {
   return (
     <div className="auth-page">
-      <div className="auth-aside">
-        <h2>Better cities start with one report.</h2>
-        <ul>
-          <li><CheckCircle2 size={18} /> Report problems with a photo and exact location</li>
-          <li><CheckCircle2 size={18} /> Follow every status change in real time</li>
-          <li><CheckCircle2 size={18} /> Support reports from your neighbours</li>
-        </ul>
-      </div>
-      <div className="auth-card card">
-        <h1>{title}</h1>
-        {subtitle && <p className="muted">{subtitle}</p>}
-        {children}
+      <AuthScene />
+      <div className="auth-main">
+        <div className="auth-floaters" aria-hidden="true">
+          {CATEGORIES.map((c, i) => {
+            const Icon = c.icon;
+            return (
+              <span key={c.value} className={`auth-floater cat-${c.value}`} style={{ '--i': i }}>
+                <Icon size={22} />
+              </span>
+            );
+          })}
+        </div>
+        <div className="auth-card card">
+          <h1>{title}</h1>
+          {subtitle && <p className="muted">{subtitle}</p>}
+          {children}
+        </div>
       </div>
     </div>
   );

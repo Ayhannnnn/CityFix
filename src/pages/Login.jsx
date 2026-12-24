@@ -8,10 +8,12 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../utils/errors';
 import { EMAIL_REGEX } from '../utils/validation';
+import { useI18n } from '../hooks/useI18n';
 
 export default function Login() {
   const { user } = useAuth();
   const toast = useToast();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -24,21 +26,21 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     const errs = {};
-    if (!EMAIL_REGEX.test(form.email.trim())) errs.email = 'Enter a valid email address.';
-    if (!form.password) errs.password = 'Enter your password.';
+    if (!EMAIL_REGEX.test(form.email.trim())) errs.email = 'validation.email';
+    if (!form.password) errs.password = 'validation.passwordRequired';
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
     setBusy(true);
     try {
       await signIn({ email: form.email.trim(), password: form.password });
-      toast.success('Welcome back!');
+      toast.success('auth.welcomeBack');
       navigate(redirectTo, { replace: true });
     } catch (error) {
       const msg = /invalid login credentials/i.test(error.message)
-        ? 'Incorrect email or password.'
+        ? 'auth.wrongCredentials'
         : /email not confirmed/i.test(error.message)
-          ? 'Please confirm your email address first (check your inbox).'
+          ? 'auth.emailNotConfirmed'
           : getErrorMessage(error);
       toast.error(msg);
     } finally {
@@ -47,32 +49,32 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Log in to CityFix" subtitle="Welcome back! Enter your details to continue.">
+    <AuthShell title={t('auth.loginTitle')} subtitle={t('auth.loginSubtitle')}>
       <form onSubmit={handleSubmit} noValidate className="auth-form">
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t('auth.email')}</label>
           <div className="input-icon"><Mail size={16} />
             <input id="email" type="email" autoComplete="email" value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })} className={errors.email ? 'invalid' : ''} />
           </div>
-          {errors.email && <p className="field-error">{errors.email}</p>}
+          {errors.email && <p className="field-error">{t(errors.email)}</p>}
         </div>
         <div className="field">
           <div className="label-row">
-            <label htmlFor="password">Password</label>
-            <Link to="/forgot-password" className="small">Forgot password?</Link>
+            <label htmlFor="password">{t('auth.password')}</label>
+            <Link to="/forgot-password" className="small">{t('auth.forgot')}</Link>
           </div>
           <div className="input-icon"><Lock size={16} />
             <input id="password" type="password" autoComplete="current-password" value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })} className={errors.password ? 'invalid' : ''} />
           </div>
-          {errors.password && <p className="field-error">{errors.password}</p>}
+          {errors.password && <p className="field-error">{t(errors.password)}</p>}
         </div>
         <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
-          {busy ? <Spinner size={18} /> : <LogIn size={18} />} Log in
+          {busy ? <Spinner size={18} /> : <LogIn size={18} />} {t('auth.loginButton')}
         </button>
       </form>
-      <p className="auth-switch">New to CityFix? <Link to="/register">Create an account</Link></p>
+      <p className="auth-switch">{t('auth.newHere')} <Link to="/register">{t('auth.createAccountLink')}</Link></p>
     </AuthShell>
   );
 }

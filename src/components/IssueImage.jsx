@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { getCategory } from '../utils/constants';
+import { useI18n } from '../hooks/useI18n';
 
 // Shows the uploaded photo, or a category illustration when there is none.
-export default function IssueImage({ issue, className = '' }) {
+export default function IssueImage({ issue, src, className = '' }) {
+  const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const category = getCategory(issue.category);
   const Icon = category.icon;
+  const url = src ?? issue.image_url;
 
-  if (issue.image_url && !failed) {
+  if (url && !failed) {
     return (
       <img
-        src={issue.image_url}
+        src={url}
         alt={issue.title}
         className={`issue-image ${className}`}
         loading="lazy"
@@ -21,7 +24,7 @@ export default function IssueImage({ issue, className = '' }) {
   return (
     <div className={`issue-image issue-image-placeholder cat-${category.value} ${className}`}>
       <Icon size={36} strokeWidth={1.5} />
-      <span>{failed ? 'Image unavailable' : 'No photo'}</span>
+      <span>{failed ? t('common.imageUnavailable') : t('common.noPhoto')}</span>
     </div>
   );
 }

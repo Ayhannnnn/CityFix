@@ -1,17 +1,18 @@
 import { Link } from 'react-router-dom';
 import { Copy } from 'lucide-react';
 import { StatusBadge } from './Badges';
+import { useI18n } from '../hooks/useI18n';
 
 export default function DuplicateWarning({ matches }) {
+  const { t } = useI18n();
   if (!matches.length) return null;
   return (
     <div className="duplicate-warning" role="alert">
       <div className="duplicate-head">
         <Copy size={18} />
         <div>
-          <strong>Possible duplicate reports found</strong>
-          <p>Similar issues already exist. If one of them is yours, consider supporting it instead.
-            You can still submit your report.</p>
+          <strong>{t('form.dupTitle')}</strong>
+          <p>{t('form.dupText')}</p>
         </div>
       </div>
       <ul>
@@ -25,7 +26,7 @@ export default function DuplicateWarning({ matches }) {
               <span className="muted small">{issue.address}</span>
             </div>
             <div className="reason-tags">
-              {reasons.map((r) => <span key={r} className="reason-tag">{r}</span>)}
+              {reasons.map((r) => <span key={r.key} className="reason-tag">{t(r.key, r.vars)}</span>)}
             </div>
           </li>
         ))}

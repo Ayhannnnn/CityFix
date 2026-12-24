@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { validateImageFile } from '../utils/validation';
+import { translate, getLang } from '../i18n';
 
 const BUCKET = 'issue-images';
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -16,7 +17,7 @@ export async function uploadIssueImage(file, userId) {
     cacheControl: '3600',
     upsert: false,
   });
-  if (error) throw new Error(`Image upload failed: ${error.message}`);
+  if (error) throw new Error(translate(getLang(), 'errors.uploadFailed', { message: error.message }));
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   return data.publicUrl;
@@ -35,4 +36,11 @@ export async function deleteIssueImage(url) {
   if (!path) return;
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
   if (error) console.warn('Could not delete image:', error.message);
+}
+
+// Removes every photo of a deleted report: the original, the current "after"
+// photo and older after photos kept in the status history.
+export async function deleteAllImages(issue, updates = []) {
+  const urls = new Set([issue.image_url, issue.resolved_image_url, ...updates.map((u) => u.image_url)]);
+  await Promise.all([...urls].filter(Boolean).map(deleteIssueImage));
 }

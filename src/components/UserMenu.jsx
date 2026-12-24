@@ -5,10 +5,12 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { signOut } from '../services/authService';
 import { getErrorMessage } from '../utils/errors';
+import { useI18n } from '../hooks/useI18n';
 
 export default function UserMenu() {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, isOperator } = useAuth();
   const toast = useToast();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -22,14 +24,14 @@ export default function UserMenu() {
   async function handleLogout() {
     try {
       await signOut();
-      toast.success('You have been logged out.');
+      toast.success('auth.loggedOut');
       navigate('/');
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
   }
 
-  const name = profile?.full_name || user?.email || 'Account';
+  const name = profile?.full_name || user?.email || t('footer.account');
   const initials = name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
   return (
@@ -44,11 +46,11 @@ export default function UserMenu() {
           <div className="user-menu-header">
             <strong>{name}</strong>
             <span className="muted small">{user?.email}</span>
-            <span className={`role-pill ${isAdmin ? 'admin' : ''}`}>{isAdmin ? 'Admin' : 'Citizen'}</span>
+            <span className={`role-pill ${isAdmin ? 'admin' : ''}`}>{isAdmin ? t('common.admin') : isOperator ? t('common.operator') : t('common.citizen')}</span>
           </div>
-          <Link to="/dashboard"><LayoutDashboard size={16} /> Dashboard</Link>
-          <Link to="/profile"><User size={16} /> Profile</Link>
-          <button onClick={handleLogout}><LogOut size={16} /> Log out</button>
+          <Link to="/dashboard"><LayoutDashboard size={16} /> {t('nav.dashboard')}</Link>
+          <Link to="/profile"><User size={16} /> {t('nav.profile')}</Link>
+          <button onClick={handleLogout}><LogOut size={16} /> {t('nav.logout')}</button>
         </div>
       )}
     </div>
